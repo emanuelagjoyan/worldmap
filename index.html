@@ -3,232 +3,824 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Վիկտորինա</title>
+    <title>Աշխարհի երկրների համապարփակ քարտեզ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Armenian & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- D3.js (v7) & TopoJSON (v3) -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://unpkg.com/topojson-client@3"></script>
+
     <style>
         body {
-            background-color: #0d0d2b;
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            text-align: center;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            font-family: 'Noto Sans Armenian', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
         }
-        .container {
-            max-width: 800px;
-            width: 90%;
-            background-color: #1a1a4b;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.7);
-            border: 2px solid #333399;
-        }
-        #score-display {
-            font-size: 22px;
-            color: #aaa;
-            margin-bottom: 30px;
-        }
-        #question-box {
-            background-color: #000066;
-            border: 2px solid #aaa;
-            padding: 20px;
-            border-radius: 40px;
-            font-size: 24px;
-            margin-bottom: 30px;
-            min-height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .options-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-        .option-btn {
-            background-color: #000066;
-            color: #ffcc00;
-            border: 2px solid #aaa;
-            padding: 15px 20px;
-            font-size: 20px;
-            border-radius: 30px;
+        .country {
+            stroke: #ffffff;
+            stroke-width: 0.6px;
+            transition: filter 0.16s ease, stroke-width 0.16s ease, stroke 0.16s ease;
             cursor: pointer;
-            text-align: left;
-            transition: 0.2s;
         }
-        
-        @media (hover: hover) and (pointer: fine) {
-            .option-btn:hover:not(:disabled) {
-                background-color: #ffaa00;
-                color: #000;
-                border-color: #ffaa00;
-            }
+        .country:hover {
+            filter: brightness(0.86) saturate(1.18);
+            stroke: #0f172a;
+            stroke-width: 1.35px;
         }
-        
-        .option-btn:disabled {
-            cursor: default;
-            opacity: 0.9;
+        .country.selected {
+            filter: brightness(0.82) saturate(1.25);
+            stroke: #0f172a;
+            stroke-width: 2.2px;
         }
-        .correct {
-            background-color: #00aa00 !important;
-            color: white !important;
-            border-color: #00aa00 !important;
+        .graticule {
+            fill: none;
+            stroke: #94a3b8;
+            stroke-width: 0.4px;
+            stroke-opacity: 0.28;
         }
-        .wrong {
-            background-color: #cc0000 !important;
-            color: white !important;
-            border-color: #cc0000 !important;
+        .tooltip {
+            pointer-events: none;
+            transition: opacity 0.1s ease;
         }
-        #next-btn {
-            margin-top: 30px;
-            background-color: #ffcc00;
-            color: #000;
-            border: none;
-            padding: 12px 35px;
-            font-size: 20px;
-            font-weight: bold;
-            border-radius: 20px;
-            cursor: pointer;
-            display: none;
+        .flag-img {
+            object-fit: cover;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
         }
-        #next-btn:hover {
-            background-color: #ffaa00;
+        /* Custom scrollbar for search suggestions */
+        ::-webkit-scrollbar {
+            width: 6px;
         }
-        @media (max-width: 600px) {
-            .options-grid {
-                grid-template-columns: 1fr;
-            }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
     </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col">
 
-<div class="container">
-    <div id="score-display">Հարց 1 / 7 | Միավորներ՝ 0</div>
-    <div id="question-box">Հարցը կհայտնվի այստեղ</div>
-    <div id="options-container" class="options-grid"></div>
-    <button id="next-btn"></button>
-</div>
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                    Աշխարհի երկրների համապարփակ քարտեզ
+                </h1>
+                <p class="text-sm text-slate-600 mt-0.5">
+                                   </p>
+            </div>
 
-<script>
-    const questions = [
-        {
-            question: "Ո՞վ է 1805թ․ ապրիլի 2-ին ծնված դանիացի գրողը, ով աշխարհահռչակ հեքիաթների («Անճոռնի ճուտիկը», «Ձյունե թագուհին») հեղինակն է։",
-            options: ["Շառլ Պերո", "Հանս Քրիստիան Անդերսեն", "Եղբայրներ Գրիմ", "Վիլհելմ Հաուֆ"],
-            correctAnswer: 1
-        },
-        {
-            question: "1840թ․ ապրիլի 2-ին ծնված ֆրանսիացի ո՞ր գրողն ու լրագրողն է հանդիսանում «Թերեզ Ռաքեն» և «Մահացած կնոջ խոստովանությունը» վեպերի հեղինակը։",
-            options: ["Վիկտոր Հյուգո", "Օնորե դը Բալզակ", "Ալեքսանդր Դյումա", "Էմիլ Զոլա"],
-            correctAnswer: 3
-        },
-        {
-            question: "Ո՞վ է 1840թ․ ապրիլի 4-ին ծնված այն հայ գրողը, մանկավարժը և «Վերնատուն» խմբակի անդամը, որը գրել է հայտնի «Անահիտ» հեքիաթը։",
-            options: ["Ղազարոս Աղայան", "Հովհաննես Թումանյան", "Ավետիք Իսահակյան", "Մուրացան"],
-            correctAnswer: 0
-        },
-        {
-            question: "Ո՞վ է 1818 թ․ ապրիլի 4-ին ծնված անգլիացի գրողը, «Անգլուխ ձիավորը» արկածային վեպի հեղինակը։",
-            options: ["Արթուր Կոնան Դոյլ", "Մայն Ռիդ", "Չարլզ Դիքենս", "Ջեկ Լոնդոն"],
-            correctAnswer: 1
-        },
-        {
-            question: "Ո՞վ է 1914 թ․ ապրիլի 14-ին ծնված հայ բանաստեղծը, ում գրչին են պատկանում «Սեզամ բացվիր», «Քարե պատարագ» ժողովածուները։",
-            options: ["Պարույր Սևակ", "Հովհաննես Շիրազ", "Համո Սահյան", "Եղիշե Չարենց"],
-            correctAnswer: 2
-        },
-        {
-            question: "20-րդ դարի ո՞ր արևմտահայ բանաստեղծն է ծնվել 1884թ․ ապրիլի 20-ին, հեղինակն է «Սարսուռներ», «Ցեղին սիրտը», «Հեթանոս երգեր», «Հացին երգը» ժողովածուների։",
-            options: ["Սիամանթո", "Միսաք Մեծարենց", "Ռուբեն Սևակ", "Դանիել Վարուժան"],
-            correctAnswer: 3
-        },
-        {
-            question: "1659 թ․ ապրիլի 24-ին ծնված ո՞ր նշանավոր անգլիացի արձակագիրն է բոլորիս հայտնի «Ռոբինզոն Կրուզո» վեպի հեղինակը։",
-            options: ["Դանիել Դեֆո", "Ջոնաթան Սվիֆթ", "Մարկ Տվեն", "Ռոբերտ Լուիս Սթիվենսոն"],
-            correctAnswer: 0
+            <!-- Controls: Search & Zoom -->
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <!-- Search Box -->
+                <div class="relative w-full sm:w-80">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Որոնել երկիր կամ մայրաքաղաք..."
+                        class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
+                        autocomplete="off"
+                    >
+                    <ul id="searchResults" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-72 overflow-y-auto z-50 text-sm"></ul>
+                </div>
+
+                <!-- Zoom Buttons -->
+                <div class="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+                    <button id="zoomIn" title="Մոտեցնել" class="p-2 hover:bg-white rounded-md text-slate-700 hover:text-sky-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    </button>
+                    <button id="zoomOut" title="Հեռացնել" class="p-2 hover:bg-white rounded-md text-slate-700 hover:text-sky-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+                    </button>
+                    <div class="w-px h-4 bg-slate-300 mx-1"></div>
+                    <button id="resetBtn" title="Վերակայել քարտեզը" class="px-2.5 py-1.5 text-xs font-medium hover:bg-white rounded-md text-slate-700 hover:text-sky-700 transition">
+                        Վերակայել
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 relative">
+
+        <!-- Map Card -->
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden relative flex-1 min-h-[480px] sm:min-h-[620px] flex flex-col">
+            
+            <!-- Loading Overlay -->
+            <div id="loading" class="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center gap-3">
+                <div class="w-10 h-10 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin"></div>
+                <p class="text-sm font-medium text-slate-600">Բեռնվում է քարտեզը...</p>
+            </div>
+
+            <!-- SVG Map Container -->
+            <div id="mapContainer" class="w-full h-full flex-1 bg-gradient-to-b from-[#e0f2fe] via-[#ecf8ff] to-[#dbeafe] relative cursor-grab active:cursor-grabbing">
+                <svg id="worldMap" class="w-full h-full block"></svg>
+
+                <!-- Selected Country Info Card (with large flag, NO legend) -->
+                <div id="infoCard" class="hidden absolute top-3 left-3 sm:top-5 sm:left-5 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-2xl border border-slate-200 w-[calc(100%-1.5rem)] max-w-xs sm:w-80 z-20">
+                    <button id="closeInfoCard" class="absolute top-2.5 right-2.5 text-slate-400 hover:text-slate-700 p-1 rounded-full hover:bg-slate-100 transition" title="Փակել">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+
+                    <!-- Flag & Names -->
+                    <div class="flex items-center gap-3 pr-6">
+                        <div class="w-16 h-11 rounded-md overflow-hidden border border-slate-200 bg-slate-100 shrink-0 flex items-center justify-center shadow-sm">
+                            <img id="infoFlagImg" src="" alt="" class="w-full h-full flag-img hidden">
+                            <span id="infoFlagFallback" class="text-2xl hidden">🏳️</span>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 id="infoCountryName" class="text-base sm:text-lg font-bold text-slate-900 leading-tight break-words">Երկիր</h2>
+                    <!-- All 7 Indicators -->
+                    <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-col gap-2 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">Մայրաքաղաք</span>
+                            <span id="infoCapital" class="font-bold text-rose-700 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">Բնակչության թիվ</span>
+                            <span id="infoPop" class="font-bold text-slate-900 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">Տարածքի մեծություն</span>
+                            <span id="infoArea" class="font-bold text-slate-900 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">Բնակչության խտություն</span>
+                            <span id="infoDensity" class="font-bold text-amber-700 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">ՀՆԱ մեկ բնակչի հաշվով</span>
+                            <span id="infoGdp" class="font-bold text-emerald-700 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">Կյանքի միջին տևողություն</span>
+                            <span id="infoLifeExp" class="font-bold text-indigo-700 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-600">Ուրբանիզացման մակարդակ</span>
+                            <span id="infoUrban" class="font-bold text-cyan-700 text-right">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Note -->
+        <footer class="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 px-1 gap-2">
+            <p>
+                Աղբյուրներ՝ Բնակչություն և ուրբանիզացում՝ <strong>Worldometers / UN</strong> | Տարածք՝ <strong>Wikipedia</strong> (List of countries and dependencies by area) | Դրոշներ՝ <strong>FlagCDN</strong> | Քարտեզ՝ Natural Earth / World Atlas:
+            </p>
+            <p>Օգտագործեք մկնիկի անիվը կամ մատները՝ մոտեցնելու և քաշելու համար:</p>
+        </footer>
+    </main>
+
+    <!-- Comprehensive Floating Hover Tooltip -->
+    <div id="tooltip" class="tooltip fixed hidden bg-slate-900/95 text-white p-3.5 rounded-xl shadow-2xl text-xs z-50 border border-slate-700 backdrop-blur-md w-[285px]">
+        <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-10 h-7 rounded overflow-hidden border border-white/25 bg-slate-800 shrink-0 flex items-center justify-center">
+                <img id="tooltipFlagImg" src="" alt="" class="w-full h-full object-cover hidden">
+                <span id="tooltipFlagFallback" class="text-base hidden">🏳️</span>
+            </div>
+            <div class="min-w-0">
+                <div id="tooltipTitle" class="font-bold text-sm leading-tight truncate"></div>
+                <div id="tooltipSub" class="text-slate-300 text-[11px] truncate"></div>
+            </div>
+        </div>
+        <div class="pt-2 border-t border-slate-700/80 flex flex-col gap-1.5 text-[11.5px]">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">Մայրաքաղաք</span>
+                <span id="tooltipCapital" class="font-semibold text-rose-300 text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">Բնակչության թիվ</span>
+                <span id="tooltipPop" class="font-semibold text-white text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">Տարածքի մեծություն</span>
+                <span id="tooltipArea" class="font-semibold text-white text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">Բնակչության խտություն</span>
+                <span id="tooltipDensity" class="font-semibold text-amber-300 text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">ՀՆԱ մեկ բնակչի հաշվով</span>
+                <span id="tooltipGdp" class="font-semibold text-emerald-300 text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">Կյանքի միջին տևողություն</span>
+                <span id="tooltipLifeExp" class="font-semibold text-sky-300 text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">Ուրբանիզացման մակարդակ</span>
+                <span id="tooltipUrban" class="font-semibold text-cyan-300 text-right"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. Երկրների համապարփակ բառարան (ISO 3166-1 numeric կոդով, world-atlas/countries-110m.json)
+         * Դաշտեր:
+         *  - iso2: ISO 3166-1 alpha-2 կոդ (դրոշների համար՝ https://flagcdn.com/w80/{iso2}.png)
+         *  - hy: Անվանումը հայերեն
+         *  - en: Անվանումը անգլերեն
+         *  - capital: Մայրաքաղաքը հայերեն
+         *  - pop: Բնակչության թիվ (Worldometers)
+         *  - area: Տարածքի մեծություն, կմ² (Wikipedia: List of countries and dependencies by area)
+         *  - gdp: ՀՆԱ մեկ բնակչի հաշվով ($ USD)
+         *  - life: Կյանքի միջին տևողություն (տարի)
+         *  - urban: Ուրբանիզացման մակարդակ (%)՝ ՄԱԿ / Համաշխարհային բանկ / Worldometers
+         */
+        const COUNTRY_DATA = {
+            // Կովկաս և Եվրոպա
+            "051": { iso2: "am", hy: "Հայաստան", en: "Armenia", capital: "Երևան", pop: 2973840, area: 29743, gdp: 8500, life: 75.7, urban: 64 },
+            "268": { iso2: "ge", hy: "Վրաստան", en: "Georgia", capital: "Թբիլիսի", pop: 3807670, area: 69700, gdp: 8900, life: 74.5, urban: 61 },
+            "031": { iso2: "az", hy: "Ադրբեջան", en: "Azerbaijan", capital: "Բաքու", pop: 10397713, area: 86600, gdp: 7600, life: 74.4, urban: 58 },
+            "643": { iso2: "ru", hy: "Ռուսաստան", en: "Russia", capital: "Մոսկվա", pop: 143997393, area: 17098246, gdp: 14500, life: 73.2, urban: 75 },
+            "804": { iso2: "ua", hy: "Ուկրաինա", en: "Ukraine", capital: "Կիև", pop: 38980376, area: 603550, gdp: 5200, life: 73.4, urban: 70 },
+            "112": { iso2: "by", hy: "Բելառուս", en: "Belarus", capital: "Մինսկ", pop: 8997603, area: 207600, gdp: 7900, life: 74.4, urban: 81 },
+            "498": { iso2: "md", hy: "Մոլդովա", en: "Moldova", capital: "Քիշնև", pop: 2996106, area: 33846, gdp: 6700, life: 71.2, urban: 43 },
+            "276": { iso2: "de", hy: "Գերմանիա", en: "Germany", capital: "Բեռլին", pop: 84075075, area: 357114, gdp: 54200, life: 81.3, urban: 78 },
+            "250": { iso2: "fr", hy: "Ֆրանսիա", en: "France", capital: "Փարիզ", pop: 66650804, area: 551695, gdp: 47300, life: 83.3, urban: 82 },
+            "826": { iso2: "gb", hy: "Միացյալ Թագավորություն", en: "United Kingdom", capital: "Լոնդոն", pop: 69551332, area: 242495, gdp: 51000, life: 81.3, urban: 85 },
+            "380": { iso2: "it", hy: "Իտալիա", en: "Italy", capital: "Հռոմ", pop: 59146260, area: 301339, gdp: 39600, life: 83.7, urban: 72 },
+            "724": { iso2: "es", hy: "Իսպանիա", en: "Spain", capital: "Մադրիդ", pop: 47889958, area: 505992, gdp: 34000, life: 83.7, urban: 82 },
+            "620": { iso2: "pt", hy: "Պորտուգալիա", en: "Portugal", capital: "Լիսաբոն", pop: 10411834, area: 92090, gdp: 28900, life: 82.4, urban: 68 },
+            "528": { iso2: "nl", hy: "Նիդեռլանդներ", en: "Netherlands", capital: "Ամստերդամ", pop: 18346819, area: 41850, gdp: 63800, life: 82.2, urban: 93 },
+            "056": { iso2: "be", hy: "Բելգիա", en: "Belgium", capital: "Բրյուսել", pop: 11758603, area: 30528, gdp: 55500, life: 82.1, urban: 98 },
+            "756": { iso2: "ch", hy: "Շվեյցարիա", en: "Switzerland", capital: "Բեռն", pop: 8967407, area: 41284, gdp: 105600, life: 84.0, urban: 74 },
+            "040": { iso2: "at", hy: "Ավստրիա", en: "Austria", capital: "Վիեննա", pop: 9113574, area: 83871, gdp: 58600, life: 82.0, urban: 59 },
+            "616": { iso2: "pl", hy: "Լեհաստան", en: "Poland", capital: "Վարշավա", pop: 38140910, area: 312696, gdp: 23000, life: 78.6, urban: 60 },
+            "203": { iso2: "cz", hy: "Չեխիա", en: "Czechia", capital: "Պրահա", pop: 10609239, area: 78865, gdp: 30000, life: 79.8, urban: 75 },
+            "703": { iso2: "sk", hy: "Սլովակիա", en: "Slovakia", capital: "Բրատիսլավա", pop: 5474881, area: 49037, gdp: 25900, life: 78.3, urban: 54 },
+            "348": { iso2: "hu", hy: "Հունգարիա", en: "Hungary", capital: "Բուդապեշտ", pop: 9632287, area: 93028, gdp: 23300, life: 77.0, urban: 73 },
+            "642": { iso2: "ro", hy: "Ռումինիա", en: "Romania", capital: "Բուխարեստ", pop: 18908650, area: 238397, gdp: 19500, life: 75.9, urban: 55 },
+            "100": { iso2: "bg", hy: "Բուլղարիա", en: "Bulgaria", capital: "Սոֆիա", pop: 6714560, area: 110879, gdp: 17000, life: 75.6, urban: 77 },
+            "300": { iso2: "gr", hy: "Հունաստան", en: "Greece", capital: "Աթենք", pop: 9938844, area: 131957, gdp: 24000, life: 81.9, urban: 81 },
+            "752": { iso2: "se", hy: "Շվեդիա", en: "Sweden", capital: "Ստոկհոլմ", pop: 10656633, area: 450295, gdp: 58500, life: 83.3, urban: 89 },
+            "578": { iso2: "no", hy: "Նորվեգիա", en: "Norway", capital: "Օսլո", pop: 5623071, area: 323802, gdp: 94600, life: 83.3, urban: 84 },
+            "246": { iso2: "fi", hy: "Ֆինլանդիա", en: "Finland", capital: "Հելսինկի", pop: 5623329, area: 338424, gdp: 54700, life: 81.9, urban: 86 },
+            "208": { iso2: "dk", hy: "Դանիա", en: "Denmark", capital: "Կոպենհագեն", pop: 6002507, area: 43094, gdp: 68900, life: 81.9, urban: 89 },
+            "372": { iso2: "ie", hy: "Իռլանդիա", en: "Ireland", capital: "Դուբլին", pop: 5308039, area: 70273, gdp: 106000, life: 82.4, urban: 65 },
+            "352": { iso2: "is", hy: "Իսլանդիա", en: "Iceland", capital: "Ռեյկյավիկ", pop: 398266, area: 103000, gdp: 84500, life: 82.7, urban: 94 },
+            "233": { iso2: "ee", hy: "Էստոնիա", en: "Estonia", capital: "Տալլին", pop: 1344232, area: 45227, gdp: 31800, life: 79.1, urban: 70 },
+            "428": { iso2: "lv", hy: "Լատվիա", en: "Latvia", capital: "Ռիգա", pop: 1853559, area: 64559, gdp: 24200, life: 76.2, urban: 69 },
+            "440": { iso2: "lt", hy: "Լիտվա", en: "Lithuania", capital: "Վիլնյուս", pop: 2830144, area: 65300, gdp: 28400, life: 76.0, urban: 69 },
+            "191": { iso2: "hr", hy: "Խորվաթիա", en: "Croatia", capital: "Զագրեբ", pop: 3848160, area: 56594, gdp: 23000, life: 78.6, urban: 59 },
+            "705": { iso2: "si", hy: "Սլովենիա", en: "Slovenia", capital: "Լյուբլյանա", pop: 2117072, area: 20273, gdp: 34000, life: 81.6, urban: 56 },
+            "688": { iso2: "rs", hy: "Սերբիա", en: "Serbia", capital: "Բելգրադ", pop: 6689039, area: 88361, gdp: 12400, life: 76.8, urban: 57 },
+            "008": { iso2: "al", hy: "Ալբանիա", en: "Albania", capital: "Տիրանա", pop: 2771508, area: 28748, gdp: 8900, life: 79.6, urban: 65 },
+            "070": { iso2: "ba", hy: "Բոսնիա և Հերցեգովինա", en: "Bosnia and Herz.", capital: "Սարաևո", pop: 3140095, area: 51209, gdp: 8700, life: 77.9, urban: 50 },
+            "499": { iso2: "me", hy: "Չեռնոգորիա", en: "Montenegro", capital: "Պոդգորիցա", pop: 632729, area: 13812, gdp: 12600, life: 77.1, urban: 69 },
+            "807": { iso2: "mk", hy: "Հյուսիսային Մակեդոնիա", en: "North Macedonia", capital: "Սկոպյե", pop: 1813791, area: 25713, gdp: 8600, life: 77.4, urban: 60 },
+            "442": { iso2: "lu", hy: "Լյուքսեմբուրգ", en: "Luxembourg", capital: "Լյուքսեմբուրգ", pop: 680453, area: 2586, gdp: 135000, life: 82.2, urban: 92 },
+            "196": { iso2: "cy", hy: "Կիպրոս", en: "Cyprus", capital: "Նիկոսիա", pop: 1370754, area: 9251, gdp: 37700, life: 81.7, urban: 67 },
+            "470": { iso2: "mt", hy: "Մալթա", en: "Malta", capital: "Վալետա", pop: 545405, area: 316, gdp: 41600, life: 83.2, urban: 95 },
+            "020": { iso2: "ad", hy: "Անդորրա", en: "Andorra", capital: "Անդորրա լա Վելյա", pop: 82904, area: 468, gdp: 46500, life: 84.0, urban: 88 },
+            "492": { iso2: "mc", hy: "Մոնակո", en: "Monaco", capital: "Մոնակո", pop: 38341, area: 2, gdp: 240000, life: 86.4, urban: 100 },
+            "674": { iso2: "sm", hy: "Սան Մարինո", en: "San Marino", capital: "Սան Մարինո", pop: 33572, area: 61, gdp: 59000, life: 85.7, urban: 98 },
+            "438": { iso2: "li", hy: "Լիխտենշտեյն", en: "Liechtenstein", capital: "Վադուց", pop: 40128, area: 160, gdp: 185000, life: 84.4, urban: 15 },
+
+            // Հյուսիսային և Հարավային Ամերիկա
+            "840": { iso2: "us", hy: "ԱՄՆ", en: "United States of America", capital: "Վաշինգտոն", pop: 347275807, area: 9833517, gdp: 85000, life: 78.5, urban: 83 },
+            "124": { iso2: "ca", hy: "Կանադա", en: "Canada", capital: "Օտտավա", pop: 40126723, area: 9984670, gdp: 54800, life: 82.6, urban: 82 },
+            "484": { iso2: "mx", hy: "Մեքսիկա", en: "Mexico", capital: "Մեխիկո", pop: 131946900, area: 1964375, gdp: 14000, life: 75.1, urban: 82 },
+            "076": { iso2: "br", hy: "Բրազիլիա", en: "Brazil", capital: "Բրազիլիա", pop: 212812405, area: 8515767, gdp: 11300, life: 75.9, urban: 88 },
+            "032": { iso2: "ar", hy: "Արգենտինա", en: "Argentina", capital: "Բուենոս Այրես", pop: 45851378, area: 2780400, gdp: 12800, life: 77.4, urban: 93 },
+            "152": { iso2: "cl", hy: "Չիլի", en: "Chile", capital: "Սանտյագո", pop: 19859921, area: 756102, gdp: 16600, life: 81.2, urban: 88 },
+            "858": { iso2: "uy", hy: "Ուրուգվայ", en: "Uruguay", capital: "Մոնտեվիդեո", pop: 3384688, area: 176215, gdp: 23000, life: 78.1, urban: 96 },
+            "170": { iso2: "co", hy: "Կոլումբիա", en: "Colombia", capital: "Բոգոտա", pop: 53425635, area: 1141748, gdp: 7300, life: 77.7, urban: 83 },
+            "604": { iso2: "pe", hy: "Պերու", en: "Peru", capital: "Լիմա", pop: 34576665, area: 1285216, gdp: 8000, life: 77.7, urban: 79 },
+            "218": { iso2: "ec", hy: "Էկվադոր", en: "Ecuador", capital: "Կիտո", pop: 18289896, area: 276841, gdp: 6500, life: 77.4, urban: 65 },
+            "068": { iso2: "bo", hy: "Բոլիվիա", en: "Bolivia", capital: "Սուկրե / Լա Պաս", pop: 12581843, area: 1098581, gdp: 3900, life: 68.6, urban: 71 },
+            "600": { iso2: "py", hy: "Պարագվայ", en: "Paraguay", capital: "Ասունսյոն", pop: 7013078, area: 406752, gdp: 6400, life: 73.8, urban: 63 },
+            "862": { iso2: "ve", hy: "Վենեսուելա", en: "Venezuela", capital: "Կարակաս", pop: 28516896, area: 916445, gdp: 3800, life: 72.5, urban: 88 },
+            "328": { iso2: "gy", hy: "Գայանա", en: "Guyana", capital: "Ջորջթաուն", pop: 835986, area: 214969, gdp: 26500, life: 70.2, urban: 27 },
+            "740": { iso2: "sr", hy: "Սուրինամ", en: "Suriname", capital: "Պարամարիբո", pop: 639850, area: 163820, gdp: 6700, life: 73.6, urban: 66 },
+            "192": { iso2: "cu", hy: "Կուբա", en: "Cuba", capital: "Հավանա", pop: 10937203, area: 109884, gdp: 9500, life: 78.1, urban: 78 },
+            "214": { iso2: "do", hy: "Դոմինիկյան Հանրապետություն", en: "Dominican Rep.", capital: "Սանտո Դոմինգո", pop: 11520487, area: 48671, gdp: 11700, life: 73.7, urban: 85 },
+            "332": { iso2: "ht", hy: "Հայիթի", en: "Haiti", capital: "Պորտ-օ-Պրենս", pop: 11906095, area: 27750, gdp: 1700, life: 64.9, urban: 60 },
+            "388": { iso2: "jm", hy: "Ջամայկա", en: "Jamaica", capital: "Քինգստոն", pop: 2837077, area: 10991, gdp: 7300, life: 71.5, urban: 58 },
+            "591": { iso2: "pa", hy: "Պանամա", en: "Panama", capital: "Պանամա", pop: 4571189, area: 75417, gdp: 19300, life: 79.6, urban: 70 },
+            "188": { iso2: "cr", hy: "Կոստա Ռիկա", en: "Costa Rica", capital: "Սան Խոսե", pop: 5152950, area: 51100, gdp: 18000, life: 80.8, urban: 83 },
+            "320": { iso2: "gt", hy: "Գվատեմալա", en: "Guatemala", capital: "Գվատեմալա", pop: 18687881, area: 108889, gdp: 6100, life: 72.6, urban: 54 },
+            "340": { iso2: "hn", hy: "Հոնդուրաս", en: "Honduras", capital: "Տեգուսիգալպա", pop: 11005850, area: 112492, gdp: 3400, life: 72.9, urban: 61 },
+            "558": { iso2: "ni", hy: "Նիկարագուա", en: "Nicaragua", capital: "Մանագուա", pop: 7007502, area: 130373, gdp: 2700, life: 74.9, urban: 60 },
+            "222": { iso2: "sv", hy: "Սալվադոր", en: "El Salvador", capital: "Սան Սալվադոր", pop: 6365503, area: 21041, gdp: 5500, life: 72.1, urban: 75 },
+            "084": { iso2: "bz", hy: "Բելիզ", en: "Belize", capital: "Բելմոպան", pop: 422924, area: 22966, gdp: 7200, life: 73.6, urban: 47 },
+            "044": { iso2: "bs", hy: "Բահամյան Կղզիներ", en: "Bahamas", capital: "Նասաու", pop: 403033, area: 13943, gdp: 35600, life: 74.6, urban: 84 },
+            "780": { iso2: "tt", hy: "Տրինիդադ և Տոբագո", en: "Trinidad and Tobago", capital: "Պորտ օֆ Սփեյն", pop: 1511155, area: 5130, gdp: 19600, life: 73.5, urban: 53 },
+            "630": { iso2: "pr", hy: "Պուերտո Ռիկո", en: "Puerto Rico", capital: "Սան Խուան", pop: 3235289, area: 9104, gdp: 36800, life: 81.7, urban: 94 },
+            "304": { iso2: "gl", hy: "Գրենլանդիա", en: "Greenland", capital: "Նուուկ", pop: 55745, area: 2166086, gdp: null, life: 71.5, urban: 88 },
+            "238": { iso2: "fk", hy: "Ֆոլկլենդյան կղզիներ", en: "Falkland Is.", capital: "Սթենլի", pop: 3469, area: 12173, gdp: null, life: null, urban: 80 },
+
+            // Ասիա և Մերձավոր Արևելք
+            "156": { iso2: "cn", hy: "Չինաստան", en: "China", capital: "Պեկին", pop: 1416096094, area: 9596961, gdp: 13100, life: 78.0, urban: 66 },
+            "392": { iso2: "jp", hy: "Ճապոնիա", en: "Japan", capital: "Տոկիո", pop: 123103479, area: 377975, gdp: 33200, life: 84.8, urban: 92 },
+            "410": { iso2: "kr", hy: "Հարավային Կորեա", en: "South Korea", capital: "Սեուլ", pop: 51667029, area: 100210, gdp: 34100, life: 84.3, urban: 81 },
+            "408": { iso2: "kp", hy: "Հյուսիսային Կորեա", en: "North Korea", capital: "Փհենյան", pop: 26571036, area: 120538, gdp: null, life: 73.6, urban: 63 },
+            "356": { iso2: "in", hy: "Հնդկաստան", en: "India", capital: "Նյու Դելի", pop: 1463865525, area: 3287263, gdp: 2700, life: 72.0, urban: 37 },
+            "792": { iso2: "tr", hy: "Թուրքիա", en: "Turkey", capital: "Անկարա", pop: 87685426, area: 783562, gdp: 12900, life: 77.2, urban: 77 },
+            "364": { iso2: "ir", hy: "Իրան", en: "Iran", capital: "Թեհրան", pop: 92417681, area: 1648195, gdp: 4800, life: 77.7, urban: 77 },
+            "368": { iso2: "iq", hy: "Իրաք", en: "Iraq", capital: "Բաղդադ", pop: 47020774, area: 438317, gdp: 6000, life: 72.3, urban: 72 },
+            "760": { iso2: "sy", hy: "Սիրիա", en: "Syria", capital: "Դամասկոս", pop: 25620427, area: 185180, gdp: 1100, life: 72.1, urban: 58 },
+            "376": { iso2: "il", hy: "Իսրայել", en: "Israel", capital: "Երուսաղեմ", pop: 9517181, area: 20770, gdp: 53300, life: 82.4, urban: 93 },
+            "275": { iso2: "ps", hy: "Պաղեստին", en: "Palestine", capital: "Ռամալլա", pop: 5589623, area: 6020, gdp: 3300, life: 74.2, urban: 78 },
+            "400": { iso2: "jo", hy: "Հորդանան", en: "Jordan", capital: "Ամման", pop: 11520684, area: 89342, gdp: 4600, life: 77.8, urban: 92 },
+            "422": { iso2: "lb", hy: "Լիբանան", en: "Lebanon", capital: "Բեյրութ", pop: 5849421, area: 10452, gdp: 3300, life: 77.8, urban: 90 },
+            "682": { iso2: "sa", hy: "Սաուդյան Արաբիա", en: "Saudi Arabia", capital: "Էր Ռիադ", pop: 34566328, area: 2149690, gdp: 33000, life: 78.7, urban: 85 },
+            "784": { iso2: "ae", hy: "ԱՄԷ", en: "United Arab Emirates", capital: "Աբու Դաբի", pop: 11346000, area: 83600, gdp: 53900, life: 82.9, urban: 88 },
+            "634": { iso2: "qa", hy: "Կատար", en: "Qatar", capital: "Դոհա", pop: 3115889, area: 11586, gdp: 81400, life: 82.4, urban: 99 },
+            "414": { iso2: "kw", hy: "Քուվեյթ", en: "Kuwait", capital: "Էլ Քուվեյթ", pop: 5026078, area: 17818, gdp: 32200, life: 80.4, urban: 100 },
+            "048": { iso2: "bh", hy: "Բահրեյն", en: "Bahrain", capital: "Մանամա", pop: 1643332, area: 786, gdp: 29500, life: 81.3, urban: 90 },
+            "512": { iso2: "om", hy: "Օման", en: "Oman", capital: "Մասկատ", pop: 5494691, area: 309500, gdp: 21000, life: 80.0, urban: 89 },
+            "887": { iso2: "ye", hy: "Եմեն", en: "Yemen", capital: "Սանաա", pop: 41773878, area: 527968, gdp: 500, life: 69.3, urban: 40 },
+            "398": { iso2: "kz", hy: "Ղազախստան", en: "Kazakhstan", capital: "Աստանա", pop: 20843754, area: 2724900, gdp: 14700, life: 74.4, urban: 58 },
+            "860": { iso2: "uz", hy: "Ուզբեկստան", en: "Uzbekistan", capital: "Տաշքենդ", pop: 37053428, area: 447400, gdp: 2800, life: 72.4, urban: 51 },
+            "795": { iso2: "tm", hy: "Թուրքմենստան", en: "Turkmenistan", capital: "Աշխաբադ", pop: 7618847, area: 488100, gdp: 12500, life: 70.1, urban: 54 },
+            "417": { iso2: "kg", hy: "Ղրղզստան", en: "Kyrgyzstan", capital: "Բիշքեկ", pop: 7295034, area: 199951, gdp: 2100, life: 71.7, urban: 38 },
+            "762": { iso2: "tj", hy: "Տաջիկստան", en: "Tajikistan", capital: "Դուշանբե", pop: 10786734, area: 143100, gdp: 1300, life: 71.8, urban: 29 },
+            "004": { iso2: "af", hy: "Աֆղանստան", en: "Afghanistan", capital: "Քաբուլ", pop: 43844111, area: 652864, gdp: 400, life: 66.0, urban: 27 },
+            "586": { iso2: "pk", hy: "Պակիստան", en: "Pakistan", capital: "Իսլամաբադ", pop: 255219554, area: 881913, gdp: 1500, life: 67.6, urban: 38 },
+            "050": { iso2: "bd", hy: "Բանգլադեշ", en: "Bangladesh", capital: "Դաքքա", pop: 175686899, area: 148460, gdp: 2600, life: 74.7, urban: 41 },
+            "524": { iso2: "np", hy: "Նեպալ", en: "Nepal", capital: "Կատմանդու", pop: 29618118, area: 147181, gdp: 1400, life: 70.4, urban: 22 },
+            "064": { iso2: "bt", hy: "Բութան", en: "Bhutan", capital: "Թհիմփհու", pop: 796682, area: 38394, gdp: 4000, life: 73.0, urban: 45 },
+            "144": { iso2: "lk", hy: "Շրի Լանկա", en: "Sri Lanka", capital: "Կոլոմբո / Շրի Ջայավարդենեպուրա Կոտտե", pop: 23229470, area: 65610, gdp: 3800, life: 77.5, urban: 19 },
+            "104": { iso2: "mm", hy: "Մյանմա", en: "Myanmar", capital: "Նայպիդո", pop: 54850648, area: 676578, gdp: 1200, life: 66.9, urban: 32 },
+            "764": { iso2: "th", hy: "Թաիլանդ", en: "Thailand", capital: "Բանգկոկ", pop: 71619863, area: 513120, gdp: 7800, life: 76.4, urban: 54 },
+            "704": { iso2: "vn", hy: "Վիետնամ", en: "Vietnam", capital: "Հանոյ", pop: 101598527, area: 331212, gdp: 4600, life: 74.6, urban: 40 },
+            "116": { iso2: "kh", hy: "Կամբոջա", en: "Cambodia", capital: "Պնոմպեն", pop: 17847982, area: 181035, gdp: 2000, life: 70.7, urban: 26 },
+            "418": { iso2: "la", hy: "Լաոս", en: "Laos", capital: "Վիենտյան", pop: 7873046, area: 236800, gdp: 2000, life: 69.0, urban: 39 },
+            "458": { iso2: "my", hy: "Մալայզիա", en: "Malaysia", capital: "Կուալա Լումպուր", pop: 35977838, area: 330803, gdp: 13300, life: 76.7, urban: 79 },
+            "702": { iso2: "sg", hy: "Սինգապուր", en: "Singapore", capital: "Սինգապուր", pop: 5870750, area: 735, gdp: 88400, life: 84.1, urban: 100 },
+            "360": { iso2: "id", hy: "Ինդոնեզիա", en: "Indonesia", capital: "Ջակարտա", pop: 285721236, area: 1904569, gdp: 5200, life: 71.1, urban: 59 },
+            "626": { iso2: "tl", hy: "Արևելյան Թիմոր", en: "Timor-Leste", capital: "Դիլի", pop: 1418517, area: 14919, gdp: 1500, life: 67.7, urban: 33 },
+            "608": { iso2: "ph", hy: "Ֆիլիպիններ", en: "Philippines", capital: "Մանիլա", pop: 116786962, area: 300000, gdp: 4100, life: 69.8, urban: 48 },
+            "496": { iso2: "mn", hy: "Մոնղոլիա", en: "Mongolia", capital: "Ուլան Բատոր", pop: 3517100, area: 1564110, gdp: 6100, life: 71.7, urban: 69 },
+            "158": { iso2: "tw", hy: "Թայվան", en: "Taiwan", capital: "Թայբեյ", pop: 23112793, area: 36193, gdp: 34400, life: 80.6, urban: 80 },
+            "096": { iso2: "bn", hy: "Բրունեյ", en: "Brunei", capital: "Բանդար Սերի Բեգավան", pop: 466330, area: 5765, gdp: 35000, life: 75.3, urban: 79 },
+
+            // Աֆրիկա
+            "818": { iso2: "eg", hy: "Եգիպտոս", en: "Egypt", capital: "Կահիրե", pop: 118365995, area: 1002450, gdp: 3200, life: 71.6, urban: 43 },
+            "434": { iso2: "ly", hy: "Լիբիա", en: "Libya", capital: "Տրիպոլի", pop: 7458555, area: 1759540, gdp: 7000, life: 69.3, urban: 82 },
+            "788": { iso2: "tn", hy: "Թունիս", en: "Tunisia", capital: "Թունիս", pop: 12348573, area: 163610, gdp: 4300, life: 76.5, urban: 71 },
+            "012": { iso2: "dz", hy: "Ալժիր", en: "Algeria", capital: "Ալժիր", pop: 47435312, area: 2381741, gdp: 5700, life: 76.3, urban: 76 },
+            "504": { iso2: "ma", hy: "Մարոկկո", en: "Morocco", capital: "Ռաբատ", pop: 38430770, area: 446550, gdp: 4100, life: 75.3, urban: 65 },
+            "732": { iso2: "eh", hy: "Արևմտյան Սահարա", en: "W. Sahara", capital: "Էլ Այուն", pop: 600904, area: 266000, gdp: null, life: 71.4, urban: 87 },
+            "710": { iso2: "za", hy: "Հարավաֆրիկյան Հանրապետություն", en: "South Africa", capital: "Պրետորիա / Քեյփթաուն", pop: 64747319, area: 1221037, gdp: 6100, life: 66.1, urban: 69 },
+            "426": { iso2: "ls", hy: "Լեսոթո", en: "Lesotho", capital: "Մասերու", pop: 2363325, area: 30355, gdp: 1000, life: 57.4, urban: 31 },
+            "748": { iso2: "sz", hy: "Էսվատինի", en: "Eswatini", capital: "Մբաբանե", pop: 1256174, area: 17364, gdp: 4200, life: 64.1, urban: 25 },
+            "566": { iso2: "ng", hy: "Նիգերիա", en: "Nigeria", capital: "Աբուջա", pop: 237527782, area: 923768, gdp: 1100, life: 54.5, urban: 55 },
+            "231": { iso2: "et", hy: "Եթովպիա", en: "Ethiopia", capital: "Ադիս Աբեբա", pop: 135472051, area: 1104300, gdp: 1900, life: 67.3, urban: 24 },
+            "232": { iso2: "er", hy: "Էրիթրեա", en: "Eritrea", capital: "Ասմարա", pop: 3607003, area: 117600, gdp: 700, life: 68.6, urban: 44 },
+            "262": { iso2: "dj", hy: "Ջիբութի", en: "Djibouti", capital: "Ջիբութի", pop: 1184076, area: 23200, gdp: 3800, life: 66.0, urban: 79 },
+            "404": { iso2: "ke", hy: "Քենիա", en: "Kenya", capital: "Նայրոբի", pop: 57532493, area: 580367, gdp: 2000, life: 63.6, urban: 30 },
+            "834": { iso2: "tz", hy: "Տանզանիա", en: "Tanzania", capital: "Դոդոմա", pop: 70545865, area: 945087, gdp: 1200, life: 67.0, urban: 38 },
+            "800": { iso2: "ug", hy: "Ուգանդա", en: "Uganda", capital: "Կամպալա", pop: 51384894, area: 241550, gdp: 1100, life: 68.2, urban: 27 },
+            "646": { iso2: "rw", hy: "Ռուանդա", en: "Rwanda", capital: "Կիգալի", pop: 14569341, area: 26338, gdp: 1000, life: 67.8, urban: 18 },
+            "108": { iso2: "bi", hy: "Բուրունդի", en: "Burundi", capital: "Գիտեգա", pop: 14390003, area: 27834, gdp: 300, life: 63.7, urban: 15 },
+            "288": { iso2: "gh", hy: "Գանա", en: "Ghana", capital: "Աքրա", pop: 35064272, area: 238533, gdp: 2300, life: 65.5, urban: 60 },
+            "768": { iso2: "tg", hy: "Տոգո", en: "Togo", capital: "Լոմե", pop: 9721608, area: 56785, gdp: 1000, life: 62.7, urban: 45 },
+            "204": { iso2: "bj", hy: "Բենին", en: "Benin", capital: "Պորտո Նովո", pop: 14814460, area: 114763, gdp: 1500, life: 60.8, urban: 51 },
+            "854": { iso2: "bf", hy: "Բուրկինա Ֆասո", en: "Burkina Faso", capital: "Ուագադուգու", pop: 24074580, area: 274222, gdp: 900, life: 61.1, urban: 33 },
+            "384": { iso2: "ci", hy: "Կոտ դ'Իվուար", en: "Côte d'Ivoire", capital: "Յամուսուկրո", pop: 32711547, area: 322463, gdp: 2700, life: 61.9, urban: 54 },
+            "430": { iso2: "lr", hy: "Լիբերիա", en: "Liberia", capital: "Մոնրովիա", pop: 5731206, area: 111369, gdp: 800, life: 62.2, urban: 54 },
+            "694": { iso2: "sl", hy: "Սիերա Լեոնե", en: "Sierra Leone", capital: "Ֆրիթաուն", pop: 8819794, area: 71740, gdp: 550, life: 61.8, urban: 45 },
+            "324": { iso2: "gn", hy: "Գվինեա", en: "Guinea", capital: "Կոնակրի", pop: 15099727, area: 245857, gdp: 1600, life: 60.7, urban: 38 },
+            "624": { iso2: "gw", hy: "Գվինեա-Բիսաու", en: "Guinea-Bissau", capital: "Բիսաու", pop: 2249515, area: 36125, gdp: 1000, life: 64.1, urban: 46 },
+            "270": { iso2: "gm", hy: "Գամբիա", en: "Gambia", capital: "Բանջուլ", pop: 2822093, area: 11295, gdp: 900, life: 65.9, urban: 65 },
+            "024": { iso2: "ao", hy: "Անգոլա", en: "Angola", capital: "Լուանդա", pop: 39040039, area: 1246700, gdp: 2500, life: 64.6, urban: 69 },
+            "516": { iso2: "na", hy: "Նամիբիա", en: "Namibia", capital: "Վինդհուկ", pop: 3092816, area: 825615, gdp: 4800, life: 67.4, urban: 56 },
+            "072": { iso2: "bw", hy: "Բոտսվանա", en: "Botswana", capital: "Գաբորոնե", pop: 2562122, area: 581730, gdp: 7900, life: 69.2, urban: 74 },
+            "266": { iso2: "ga", hy: "Գաբոն", en: "Gabon", capital: "Լիբրևիլ", pop: 2593130, area: 267668, gdp: 9300, life: 68.3, urban: 91 },
+            "226": { iso2: "gq", hy: "Հասարակածային Գվինեա", en: "Eq. Guinea", capital: "Մալաբո", pop: 1938431, area: 28051, gdp: 7000, life: 63.7, urban: 75 },
+            "120": { iso2: "cm", hy: "Կամերուն", en: "Cameroon", capital: "Յաունդե", pop: 29879337, area: 475442, gdp: 1800, life: 63.7, urban: 60 },
+            "140": { iso2: "cf", hy: "Կենտրոնաաֆրիկյան Հանրապետություն", en: "Central African Rep.", capital: "Բանգի", pop: 5513282, area: 622984, gdp: 500, life: 57.4, urban: 44 },
+            "686": { iso2: "sn", hy: "Սենեգալ", en: "Senegal", capital: "Դակար", pop: 18931966, area: 196722, gdp: 1800, life: 68.7, urban: 50 },
+            "729": { iso2: "sd", hy: "Սուդան", en: "Sudan", capital: "Խարթում", pop: 51662147, area: 1861484, gdp: 600, life: 66.3, urban: 37 },
+            "728": { iso2: "ss", hy: "Հարավային Սուդան", en: "South Sudan", capital: "Ջուբա", pop: 12188788, area: 644329, gdp: null, life: 57.6, urban: 22 },
+            "706": { iso2: "so", hy: "Սոմալի", en: "Somalia", capital: "Մոգադիշո", pop: 19654739, area: 637657, gdp: null, life: 58.8, urban: 48 },
+            "180": { iso2: "cd", hy: "Կոնգոյի Դեմ. Հանր.", en: "Dem. Rep. Congo", capital: "Կինշասա", pop: 112832473, area: 2344858, gdp: 700, life: 61.9, urban: 48 },
+            "178": { iso2: "cg", hy: "Կոնգոյի Հանր.", en: "Congo", capital: "Բրազավիլ", pop: 6484437, area: 342000, gdp: 2600, life: 65.8, urban: 70 },
+            "894": { iso2: "zm", hy: "Զամբիա", en: "Zambia", capital: "Լուսակա", pop: 21913874, area: 752612, gdp: 1400, life: 66.3, urban: 47 },
+            "716": { iso2: "zw", hy: "Զիմբաբվե", en: "Zimbabwe", capital: "Հարարե", pop: 16950795, area: 390757, gdp: 2000, life: 62.8, urban: 33 },
+            "454": { iso2: "mw", hy: "Մալավի", en: "Malawi", capital: "Լիլոնգվե", pop: 22216120, area: 118484, gdp: 600, life: 67.4, urban: 19 },
+            "508": { iso2: "mz", hy: "Մոզամբիկ", en: "Mozambique", capital: "Մապուտու", pop: 35631653, area: 801590, gdp: 650, life: 63.6, urban: 39 },
+            "450": { iso2: "mg", hy: "Մադագասկար", en: "Madagascar", capital: "Անտանանարիվու", pop: 32740678, area: 587041, gdp: 550, life: 63.6, urban: 41 },
+            "466": { iso2: "ml", hy: "Մալի", en: "Mali", capital: "Բամակո", pop: 25198821, area: 1240192, gdp: 900, life: 60.4, urban: 47 },
+            "562": { iso2: "ne", hy: "Նիգեր", en: "Niger", capital: "Նիամեյ", pop: 27917831, area: 1267000, gdp: 650, life: 61.2, urban: 17 },
+            "148": { iso2: "td", hy: "Չադ", en: "Chad", capital: "Նջամենա", pop: 21003705, area: 1284000, gdp: 950, life: 55.1, urban: 25 },
+            "478": { iso2: "mr", hy: "Մավրիտանիա", en: "Mauritania", capital: "Նուակշոտ", pop: 5315065, area: 1030700, gdp: 2300, life: 68.5, urban: 58 },
+            "010": { iso2: "aq", hy: "Անտարկտիդա", en: "Antarctica", capital: "Չունի", pop: null, area: 14200000, gdp: null, life: null, urban: null },
+
+            // Օվկիանիա
+            "036": { iso2: "au", hy: "Ավստրալիա", en: "Australia", capital: "Կանբերրա", pop: 26974026, area: 7692024, gdp: 66500, life: 83.9, urban: 87 },
+            "554": { iso2: "nz", hy: "Նոր Զելանդիա", en: "New Zealand", capital: "Վելինգտոն", pop: 5251899, area: 268021, gdp: 48500, life: 82.1, urban: 87 },
+            "598": { iso2: "pg", hy: "Պապուա Նոր Գվինեա", en: "Papua New Guinea", capital: "Պորտ Մորսբի", pop: 10762817, area: 462840, gdp: 2500, life: 66.1, urban: 14 },
+            "242": { iso2: "fj", hy: "Ֆիջի", en: "Fiji", capital: "Սուվա", pop: 933154, area: 18274, gdp: 6200, life: 67.3, urban: 59 },
+            "090": { iso2: "sb", hy: "Սողոմոնյան կղզիներ", en: "Solomon Is.", capital: "Հոնիարա", pop: 838645, area: 28896, gdp: 2200, life: 70.6, urban: 26 },
+            "548": { iso2: "vu", hy: "Վանուատու", en: "Vanuatu", capital: "Պորտ Վիլա", pop: 335169, area: 12189, gdp: 3600, life: 71.5, urban: 26 },
+            "540": { iso2: "nc", hy: "Նոր Կալեդոնիա", en: "New Caledonia", capital: "Նումեա", pop: 295333, area: 18575, gdp: 35000, life: 78.8, urban: 73 }
+        };
+
+        /**
+         * 2. Դետերմինիստիկ գույնի գեներացիա (Golden Angle HSL)
+         * Ամեն երկիր ստանում է իր առանձին, վառ և ներդաշնակ գույնը։
+         */
+        function getDistinctColor(idStr, index) {
+            const numeric = parseInt(idStr, 10);
+            const seed = isNaN(numeric) ? index + 1 : numeric;
+            const hue = (seed * 137.508) % 360;
+            const saturation = 58 + (seed % 3) * 8;   // 58%, 66%, 74%
+            const lightness = 62 + (seed % 4) * 5;    // 62%, 67%, 72%, 77%
+            return `hsl(${hue.toFixed(1)}, ${saturation}%, ${lightness}%)`;
         }
-    ];
 
-    let currentQuestionIndex = 0;
-    let score = 0;
-    let currentQuestionMistake = false;
+        // ISO2 կոդից ստանում ենք դրոշի URL (FlagCDN)
+        function getFlagUrl(iso2, size = 'w80') {
+            if (!iso2) return '';
+            return `https://flagcdn.com/${size}/${iso2.toLowerCase()}.png`;
+        }
 
-    function loadQuestion() {
-        const q = questions[currentQuestionIndex];
-        document.getElementById("question-box").innerText = q.question;
-        
-        currentQuestionMistake = false;
-        
-        const container = document.getElementById("options-container");
-        container.innerHTML = ""; 
-        
-        const letters = ["A", "B", "C", "D"];
-        
-        q.options.forEach((optText, index) => {
-            const btn = document.createElement("button");
-            btn.className = "option-btn";
-            btn.innerHTML = `<span style="color:#fff; font-weight:bold; margin-right:10px;">${letters[index]}:</span> ${optText}`;
-            
-            btn.addEventListener("click", function() {
-                checkAnswer(index, btn);
-            });
-            
-            container.appendChild(btn);
-        });
-        
-        document.getElementById("next-btn").style.display = "none";
-        updateScoreDisplay();
-    }
-
-    function checkAnswer(selectedIndex, clickedBtn) {
-        const q = questions[currentQuestionIndex];
-        const isCorrect = (selectedIndex === q.correctAnswer);
-        
-        if (isCorrect) {
-            clickedBtn.classList.add("correct");
-            
-            const allButtons = document.querySelectorAll(".option-btn");
-            allButtons.forEach(b => b.disabled = true);
-            
-            if (!currentQuestionMistake) {
-                score++;
+        // Օգնող ֆունկցիա՝ դրոշը պատկերի կամ fallback էմոջիի տեսքով ցույց տալու համար
+        function setFlagElement(imgEl, fallbackEl, iso2, altText, size = 'w80') {
+            if (!iso2) {
+                imgEl.classList.add('hidden');
+                imgEl.removeAttribute('src');
+                fallbackEl.classList.remove('hidden');
+                return;
             }
-            updateScoreDisplay();
-            
-            setTimeout(nextQuestion, 1000); 
-            
-        } else {
-            clickedBtn.classList.add("wrong");
-            clickedBtn.disabled = true;
-            
-            currentQuestionMistake = true;
+            const url = getFlagUrl(iso2, size);
+            imgEl.onerror = () => {
+                imgEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+            };
+            imgEl.onload = () => {
+                fallbackEl.classList.add('hidden');
+                imgEl.classList.remove('hidden');
+            };
+            imgEl.alt = altText + ' դրոշ';
+            imgEl.src = url;
         }
-    }
 
-    function nextQuestion() {
-        currentQuestionIndex++;
-        if (currentQuestionIndex < questions.length) {
-            loadQuestion();
-        } else {
-            document.getElementById("question-box").style.display = "none";
-            document.getElementById("options-container").innerHTML = `<h2 style='grid-column: 1 / -1; color:#fff;'>Խաղն ավարտվեց:</h2><p style='grid-column: 1 / -1; font-size: 28px; color: #ffcc00;'>Դուք վաստակեցիք ${score} միավոր ${questions.length}-ից:</p>`;
-            document.getElementById("next-btn").innerText = "Խաղալ նորից";
-            document.getElementById("next-btn").style.display = "inline-block";
-            document.getElementById("next-btn").onclick = () => location.reload();
+        // Օժանդակ ֆորմատավորման ֆունկցիաներ
+        const NO_DATA = 'Տվյալներ չկան';
+
+        function formatPop(val) {
+            if (val === null || val === undefined || isNaN(val)) return NO_DATA;
+            return val.toLocaleString('en-US');
         }
-    }
 
-    function updateScoreDisplay() {
-        let qNum = currentQuestionIndex + 1;
-        if (qNum > questions.length) qNum = questions.length;
-        document.getElementById("score-display").innerText = "Հարց " + qNum + " / " + questions.length + " | Միավորներ՝ " + score;
-    }
+        function formatArea(val) {
+            if (val === null || val === undefined || isNaN(val)) return NO_DATA;
+            return val.toLocaleString('en-US') + ' կմ²';
+        }
 
-    window.onload = loadQuestion;
-</script>
+        function formatDensity(pop, area) {
+            if (!pop || !area || isNaN(pop) || isNaN(area)) return NO_DATA;
+            const d = pop / area;
+            const formatted = d >= 10 ? Math.round(d).toLocaleString('en-US') : d.toFixed(1);
+            return formatted + ' մարդ/կմ²';
+        }
 
+        function formatGdp(val) {
+            if (val === null || val === undefined || isNaN(val)) return NO_DATA;
+            return '$' + val.toLocaleString('en-US');
+        }
+
+        function formatLife(val) {
+            if (val === null || val === undefined || isNaN(val)) return NO_DATA;
+            return val.toFixed(1) + ' տարի';
+        }
+
+        function formatUrban(val) {
+            if (val === null || val === undefined || isNaN(val)) return NO_DATA;
+            return val + '%';
+        }
+
+        // Գլոբալ վիճակ
+        let selectedCountryId = null;
+        let countriesFeatures = [];
+        const colorMap = new Map();
+        let svg, g, projection, path, zoom;
+
+        // DOM էլեմենտներ
+        const mapContainer = document.getElementById('mapContainer');
+        const loadingEl = document.getElementById('loading');
+        const tooltip = document.getElementById('tooltip');
+        const infoCard = document.getElementById('infoCard');
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+
+        /**
+         * 3. Քարտեզի ինիցիալիզացիա (D3.js + Natural Earth Projection)
+         */
+        async function initMap() {
+            const width = mapContainer.clientWidth || 960;
+            const height = mapContainer.clientHeight || 560;
+
+            svg = d3.select('#worldMap')
+                .attr('viewBox', `0 0 ${width} ${height}`)
+                .attr('preserveAspectRatio', 'xMidYMid meet');
+
+            g = svg.append('g');
+
+            projection = d3.geoNaturalEarth1()
+                .scale(width / 5.5)
+                .translate([width / 2, height / 2 + 15]);
+
+            path = d3.geoPath().projection(projection);
+
+            zoom = d3.zoom()
+                .scaleExtent([1, 8])
+                .on('zoom', (event) => {
+                    g.attr('transform', event.transform);
+                });
+
+            svg.call(zoom);
+
+            // Գրատիկուլ (միջօրեականներ և զուգահեռականներ)
+            const graticule = d3.geoGraticule();
+            g.append('path')
+                .datum(graticule)
+                .attr('class', 'graticule')
+                .attr('d', path);
+
+            try {
+                const world = await d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+                countriesFeatures = topojson.feature(world, world.objects.countries).features;
+
+                // Նկարում ենք երկրները՝ ամեն մեկը իր առանձին գույնով
+                g.selectAll('.country')
+                    .data(countriesFeatures)
+                    .enter()
+                    .append('path')
+                    .attr('class', 'country')
+                    .attr('d', path)
+                    .attr('data-id', d => String(d.id).padStart(3, '0'))
+                    .attr('fill', (d, i) => {
+                        const idStr = String(d.id).padStart(3, '0');
+                        const color = getDistinctColor(idStr, i);
+                        colorMap.set(idStr, color);
+                        return color;
+                    })
+                    .on('mousemove', handleMouseMove)
+                    .on('mouseleave', handleMouseLeave)
+                    .on('click', (event, d) => {
+                        event.stopPropagation();
+                        selectCountry(d);
+                    });
+
+                // Օվկիանոսի անվանումներ
+                const oceans = [
+                    { name: 'ԽԱՂԱՂ ՕՎԿԻԱՆՈՍ', coords: [-140, 10] },
+                    { name: 'ԱՏԼԱՆՏՅԱՆ ՕՎԿԻԱՆՈՍ', coords: [-32, 22] },
+                    { name: 'ՀՆԴԿԱԿԱՆ ՕՎԿԻԱՆՈՍ', coords: [75, -20] },
+                    { name: 'ԽԱՂԱՂ ՕՎԿԻԱՆՈՍ', coords: [160, 10] }
+                ];
+
+                g.selectAll('.ocean-label')
+                    .data(oceans)
+                    .enter()
+                    .append('text')
+                    .attr('class', 'ocean-label')
+                    .attr('transform', d => {
+                        const p = projection(d.coords);
+                        return p ? `translate(${p[0]}, ${p[1]})` : '';
+                    })
+                    .attr('text-anchor', 'middle')
+                    .attr('fill', '#0369a1')
+                    .attr('opacity', 0.4)
+                    .attr('font-size', '10px')
+                    .attr('font-weight', '600')
+                    .attr('letter-spacing', '0.1em')
+                    .style('pointer-events', 'none')
+                    .text(d => d.name);
+
+                svg.on('click', () => {
+                    selectedCountryId = null;
+                    g.selectAll('.country').classed('selected', false);
+                    infoCard.classList.add('hidden');
+                });
+
+                loadingEl.classList.add('hidden');
+            } catch (err) {
+                console.error('Քարտեզի բեռնման սխալ:', err);
+                loadingEl.innerHTML = `
+                    <p class="text-sm font-semibold text-red-600">Չհաջողվեց բեռնել քարտեզի տվյալները:</p>
+                    <p class="text-xs text-slate-500">Ստուգեք ինտերնետ կապը և թարմացրեք էջը:</p>
+                `;
+            }
+        }
+
+        /**
+         * 4. Hover Tooltip (դրոշ + բոլոր 7 ցուցանիշները)
+         */
+        function handleMouseMove(event, d) {
+            const idStr = String(d.id).padStart(3, '0');
+            const custom = COUNTRY_DATA[idStr];
+            const enName = (custom && custom.en) || (d.properties && d.properties.name) || 'Անհայտ երկիր';
+            const hyName = (custom && custom.hy) || enName;
+            const iso2 = custom ? custom.iso2 : null;
+
+            setFlagElement(
+                document.getElementById('tooltipFlagImg'),
+                document.getElementById('tooltipFlagFallback'),
+                iso2,
+                hyName,
+                'w80'
+            );
+
+            document.getElementById('tooltipTitle').textContent = hyName;
+            document.getElementById('tooltipSub').textContent = hyName !== enName ? enName : '';
+            document.getElementById('tooltipCapital').textContent = (custom && custom.capital) ? custom.capital : NO_DATA;
+            document.getElementById('tooltipPop').textContent = custom ? formatPop(custom.pop) : NO_DATA;
+            document.getElementById('tooltipArea').textContent = custom ? formatArea(custom.area) : NO_DATA;
+            document.getElementById('tooltipDensity').textContent = custom ? formatDensity(custom.pop, custom.area) : NO_DATA;
+            document.getElementById('tooltipGdp').textContent = custom ? formatGdp(custom.gdp) : NO_DATA;
+            document.getElementById('tooltipLifeExp').textContent = custom ? formatLife(custom.life) : NO_DATA;
+            document.getElementById('tooltipUrban').textContent = custom ? formatUrban(custom.urban) : NO_DATA;
+
+            tooltip.classList.remove('hidden');
+
+            const offset = 16;
+            let left = event.clientX + offset;
+            let top = event.clientY + offset;
+
+            const rect = tooltip.getBoundingClientRect();
+            if (left + rect.width > window.innerWidth - 10) {
+                left = event.clientX - rect.width - offset;
+            }
+            if (top + rect.height > window.innerHeight - 10) {
+                top = event.clientY - rect.height - offset;
+            }
+
+            tooltip.style.left = Math.max(8, left) + 'px';
+            tooltip.style.top = Math.max(8, top) + 'px';
+        }
+
+        function handleMouseLeave() {
+            tooltip.classList.add('hidden');
+        }
+
+        /**
+         * 5. Երկրի ընտրություն (Click / Search + մեծ դրոշ + Smooth Zoom)
+         */
+        function selectCountry(d) {
+            const idStr = String(d.id).padStart(3, '0');
+            selectedCountryId = idStr;
+
+            g.selectAll('.country').classed('selected', c => String(c.id).padStart(3, '0') === idStr);
+
+            const custom = COUNTRY_DATA[idStr];
+            const enName = (custom && custom.en) || (d.properties && d.properties.name) || 'Անհայտ երկիր';
+            const hyName = (custom && custom.hy) || enName;
+            const iso2 = custom ? custom.iso2 : null;
+
+            setFlagElement(
+                document.getElementById('infoFlagImg'),
+                document.getElementById('infoFlagFallback'),
+                iso2,
+                hyName,
+                'w160'
+            );
+
+            document.getElementById('infoCountryName').textContent = hyName;
+            document.getElementById('infoCountryEn').textContent = hyName !== enName ? enName : '';
+            document.getElementById('infoCapital').textContent = (custom && custom.capital) ? custom.capital : NO_DATA;
+            document.getElementById('infoPop').textContent = custom ? formatPop(custom.pop) : NO_DATA;
+            document.getElementById('infoArea').textContent = custom ? formatArea(custom.area) : NO_DATA;
+            document.getElementById('infoDensity').textContent = custom ? formatDensity(custom.pop, custom.area) : NO_DATA;
+            document.getElementById('infoGdp').textContent = custom ? formatGdp(custom.gdp) : NO_DATA;
+            document.getElementById('infoLifeExp').textContent = custom ? formatLife(custom.life) : NO_DATA;
+            document.getElementById('infoUrban').textContent = custom ? formatUrban(custom.urban) : NO_DATA;
+
+            infoCard.classList.remove('hidden');
+
+            const bounds = path.bounds(d);
+            const dx = bounds[1][0] - bounds[0][0];
+            const dy = bounds[1][1] - bounds[0][1];
+            const x = (bounds[0][0] + bounds[1][0]) / 2;
+            const y = (bounds[0][1] + bounds[1][1]) / 2;
+            const width = mapContainer.clientWidth || 960;
+            const height = mapContainer.clientHeight || 560;
+            const scale = Math.max(1, Math.min(6, 0.7 / Math.max(dx / width, dy / height)));
+            const translate = [width / 2 - scale * x, height / 2 - scale * y];
+
+            svg.transition().duration(650).call(
+                zoom.transform,
+                d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale)
+            );
+        }
+
+        document.getElementById('closeInfoCard').addEventListener('click', (e) => {
+            e.stopPropagation();
+            infoCard.classList.add('hidden');
+            selectedCountryId = null;
+            g.selectAll('.country').classed('selected', false);
+        });
+
+        /**
+         * 6. Որոնման դաշտ (հայերեն անուն, անգլերեն անուն, մայրաքաղաք)՝ փոքր դրոշներով
+         */
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            if (!q) {
+                searchResults.classList.add('hidden');
+                return;
+            }
+
+            const matches = countriesFeatures.filter(d => {
+                const idStr = String(d.id).padStart(3, '0');
+                const custom = COUNTRY_DATA[idStr];
+                const hy = (custom && custom.hy ? custom.hy : '').toLowerCase();
+                const en = ((custom && custom.en) || (d.properties && d.properties.name) || '').toLowerCase();
+                const cap = (custom && custom.capital ? custom.capital : '').toLowerCase();
+                return hy.includes(q) || en.includes(q) || cap.includes(q);
+            }).slice(0, 10);
+
+            if (matches.length === 0) {
+                searchResults.innerHTML = `<li class="px-3 py-2.5 text-slate-500 text-xs">Արդյունք չի գտնվել</li>`;
+            } else {
+                searchResults.innerHTML = matches.map(d => {
+                    const idStr = String(d.id).padStart(3, '0');
+                    const custom = COUNTRY_DATA[idStr];
+                    const en = (custom && custom.en) || (d.properties && d.properties.name) || '';
+                    const hy = (custom && custom.hy) || en;
+                    const cap = (custom && custom.capital) ? custom.capital : '';
+                    const iso2 = custom ? custom.iso2 : null;
+                    const flagHtml = iso2
+                        ? `<img src="${getFlagUrl(iso2, 'w80')}" alt="" class="w-6 h-4 rounded-sm object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'">`
+                        : `<span class="w-6 h-4 flex items-center justify-center text-xs shrink-0">🏳️</span>`;
+                    return `
+                        <li data-id="${idStr}" class="px-3 py-2 hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-2 border-b border-slate-100 last:border-0">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${flagHtml}
+                                <div class="min-w-0">
+                                    <div class="font-medium text-slate-800 truncate">${hy}</div>
+                                    ${hy !== en ? `<div class="text-[11px] text-slate-500 truncate">${en}</div>` : ''}
+                                </div>
+                            </div>
+                            ${cap ? `<span class="text-[11px] font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full shrink-0">${cap}</span>` : ''}
+                        </li>
+                    `;
+                }).join('');
+
+                searchResults.querySelectorAll('li[data-id]').forEach(li => {
+                    li.addEventListener('click', () => {
+                        const targetId = li.dataset.id;
+                        const feature = countriesFeatures.find(f => String(f.id).padStart(3, '0') === targetId);
+                        if (feature) {
+                            selectCountry(feature);
+                            searchInput.value = '';
+                            searchResults.classList.add('hidden');
+                        }
+                    });
+                });
+            }
+
+            searchResults.classList.remove('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.classList.add('hidden');
+            }
+        });
+
+        /**
+         * 7. Zoom & Reset կոճակներ
+         */
+        document.getElementById('zoomIn').addEventListener('click', () => {
+            svg.transition().duration(300).call(zoom.scaleBy, 1.4);
+        });
+        document.getElementById('zoomOut').addEventListener('click', () => {
+            svg.transition().duration(300).call(zoom.scaleBy, 1 / 1.4);
+        });
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            selectedCountryId = null;
+            infoCard.classList.add('hidden');
+            g.selectAll('.country').classed('selected', false);
+            svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
+        });
+
+        window.addEventListener('DOMContentLoaded', initMap);
+    </script>
 </body>
 </html>
